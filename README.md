@@ -11,7 +11,7 @@ Browser games for [itch.io](https://itch.io/), one Yarn 4 workspace a game in `p
 Node and Yarn run in Docker, nothing is installed on the host:
 
 ```sh
-docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w -p 8000:8000 aljazmc/node-debian:26.13.1-20261214 bash
+docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w -p 8000:8000 aljazmc/node-debian:26.15.0-20261217 bash
 yarn install
 yarn s:starter     # dev server on http://localhost:8000
 yarn l:all         # lint and check the formatting
