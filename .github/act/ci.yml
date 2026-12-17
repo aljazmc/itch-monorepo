@@ -1,0 +1,42 @@
+name: CI itch-monorepo
+
+on: workflow_dispatch
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        if: github.actor == 'nektos/act'
+        runs-on: node
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - run: yarn install --no-immutable
+            - run: yarn l:all
+            - run: yarn ct:all
+
+    build:
+        needs: lint
+        if: github.actor == 'nektos/act'
+        runs-on: node
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - name: Take over /ci
+              run: |
+                  sudo chown "$(id -u):$(id -g)" /ci
+                  rm -rf /ci/build
+                  mkdir -p /ci/build
+
+            - run: yarn install --no-immutable
+
+            - name: Build the games
+              run: |
+                  yarn b:all
+                  for game in packages/*/; do
+                      game=$(basename "$game")
+                      test -s "packages/$game/dist/index.html"
+                      test -s "packages/$game/dist/index.js"
+                      cp -rv "packages/$game/dist" "/ci/build/$game"
+                  done

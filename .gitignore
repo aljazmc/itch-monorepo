@@ -1,0 +1,12 @@
+# node
+node_modules/
+
+# yarn
+.yarn/cache
+.yarn/install-state.gz
+yarn.lock
+
+# build output
+dist/
+types/
+*.tsbuildinfo
