@@ -1,0 +1,29 @@
+{
+    "name": "@aljazmc/starter",
+    "version": "0.0.0",
+    "description": "The starter game of itch-monorepo, the template for new games",
+    "author": "aljazmc",
+    "license": "MIT",
+    "private": true,
+    "type": "module",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/aljazmc/itch-monorepo.git",
+        "directory": "packages/starter"
+    },
+    "dependencies": {
+        "@react-three/fiber": "^9.8.2",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "three": "^0.187.0"
+    },
+    "devDependencies": {
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@types/three": "^0.187.0"
+    },
+    "scripts": {
+        "build": "esbuild src/index.html src/index.css src/index.tsx --bundle --minify --loader:.html=copy --format=esm --target=es2022 --outdir=dist",
+        "serve": "esbuild src/index.html src/index.css src/index.tsx --bundle --loader:.html=copy --format=esm --target=es2022 --outdir=dist --serve=0.0.0.0:8000"
+    }
+}
