@@ -1,5 +1,11 @@
 # itch-monorepo
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![itch.io: HTML5](https://img.shields.io/badge/itch.io-HTML5-fa5c5c?logo=itchdotio&logoColor=white)](https://itch.io/)
+[![three.js: 0.187](https://img.shields.io/badge/three.js-0.187-black?logo=threedotjs)](https://threejs.org/)
+[![TypeScript: 7](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![CI: local, act](https://img.shields.io/badge/CI-local%2C%20act-6b4fbb?logo=githubactions&logoColor=white)](#ci)
+
 Browser games for [itch.io](https://itch.io/), one Yarn 4 workspace a game in `packages/`, built with esbuild into a folder that itch.io serves as an HTML5 game.
 
 | Package                     | Game                                                                 |
