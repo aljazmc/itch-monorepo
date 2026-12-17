@@ -14,17 +14,19 @@ Browser games for [itch.io](https://itch.io/), one Yarn 4 workspace a game in `p
 
 ## Running things
 
-Node and Yarn run in Docker, nothing is installed on the host:
+Node and Yarn run in Docker, in [`aljazmc/node-debian`](https://hub.docker.com/r/aljazmc/node-debian), the image of the CI, nothing is installed on the host:
 
 ```sh
-docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w -p 8000:8000 aljazmc/node-debian:26.15.0-20261217 bash
-yarn install
-yarn s:starter     # dev server on http://localhost:8000
-yarn l:all         # lint and check the formatting
-yarn lw:all        # write the fixes
-yarn ct:all        # check the types
-yarn b:all         # build every game into packages/<game>/dist/
+./project.sh install          # install the packages
+./project.sh serve starter    # dev server on http://localhost:8000, until Ctrl-C
+./project.sh check            # lint, check the formatting and the types
+./project.sh fix              # write the fixes of the linter and the formatter
+./project.sh build            # build every game into packages/<game>/dist/
+./project.sh yarn <args>      # any yarn command, e.g. ./project.sh yarn b:starter
+./project.sh shell            # a shell in the container
 ```
+
+`docker-compose.yml` runs them as the host user on the repository, and keeps the packages in `.yarn/cache`. `GAME_PORT=8001 ./project.sh serve starter` uses another port. A new game adds its `s:<game>` script to the root `package.json`, like `s:starter`.
 
 ## CI
 
