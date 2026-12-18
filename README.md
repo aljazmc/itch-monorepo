@@ -23,8 +23,11 @@ Node and Yarn run in Docker, in [`aljazmc/node-debian`](https://hub.docker.com/r
 ./project.sh fix              # write the fixes of the linter and the formatter
 ./project.sh build            # build every game into packages/<game>/dist/
 ./project.sh yarn <args>      # any yarn command, e.g. ./project.sh yarn b:starter
+./project.sh clean [-n]       # remove the packages and the builds (-n only lists it)
 ./project.sh shell            # a shell in the container
 ```
+
+`clean` removes only what git ignores and does not track, so never a committed file or a secret, works from whichever directory it is run, and prints nothing unless something fails.
 
 `docker-compose.yml` runs them as the host user on the repository, and keeps the packages in `.yarn/cache`. `GAME_PORT=8001 ./project.sh serve starter` uses another port. A new game adds its `s:<game>` script to the root `package.json`, like `s:starter`.
 
