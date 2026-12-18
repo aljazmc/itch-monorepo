@@ -1,0 +1,82 @@
+# Commented out until the accounts are ready: remove the "# " at the start of every line to enable it.
+#
+# # On GitHub, by hand (Actions → Publish → Run workflow): publishes one game to itch.io as an
+# # HTML5 game, with butler (https://itch.io/docs/butler/).
+# #
+# # Once, before the first run:
+# #   1. Create the game on itch.io, with "Kind of project: HTML" and the name of its folder in
+# #      packages/ as its address, e.g. https://<user>.itch.io/starter.
+# #   2. Make an API key at https://itch.io/user/settings/api-keys, and save it in the repository
+# #      as the secret BUTLER_API_KEY (Settings → Secrets and variables → Actions).
+# #   3. Save your itch.io user name as the variable ITCH_USER, on the same page.
+# #   4. After the first run, tick "This file will be played in the browser" for the upload html5,
+# #      on the Edit game page of itch.io. Later versions keep it.
+# name: Publish
+#
+# on:
+#     workflow_dispatch:
+#         inputs:
+#             game:
+#                 description: The game, a folder in packages/
+#                 required: true
+#                 default: starter
+#
+# permissions:
+#     contents: read
+#
+# # one publication at a time
+# concurrency: publish
+#
+# jobs:
+#     build:
+#         runs-on: ubuntu-latest
+#         container:
+#             image: aljazmc/node-debian:26.15.0-20261217
+#             options: --user root
+#         timeout-minutes: 20
+#         env:
+#             GAME: ${{ inputs.game }}
+#         outputs:
+#             version: ${{ steps.version.outputs.version }}
+#         steps:
+#             - uses: actions/checkout@v7
+#             - run: yarn install --no-immutable
+#             - run: yarn l:all
+#             - run: yarn ct:all
+#             - name: Build the game
+#               run: |
+#                   test -f "packages/$GAME/package.json"
+#                   yarn workspace "@aljazmc/$GAME" run build
+#                   test -s "packages/$GAME/dist/index.html"
+#             - id: version
+#               run: echo "version=$(node -p "require('./packages/$GAME/package.json').version")" >> "$GITHUB_OUTPUT"
+#             - uses: actions/upload-artifact@v7
+#               with:
+#                   name: game
+#                   path: packages/${{ inputs.game }}/dist
+#                   retention-days: 1
+#
+#     # on the runner itself, which has unzip for butler
+#     itch:
+#         needs: build
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 10
+#         steps:
+#             - uses: actions/download-artifact@v8
+#               with:
+#                   name: game
+#                   path: game
+#             - name: Install butler
+#               run: |
+#                   curl --fail --location --silent --show-error --output butler.zip \
+#                       https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+#                   unzip -q butler.zip -d "$RUNNER_TEMP/butler"
+#                   chmod +x "$RUNNER_TEMP/butler/butler"
+#                   echo "$RUNNER_TEMP/butler" >> "$GITHUB_PATH"
+#             - run: butler version
+#             - name: Push to the channel html5 of the game
+#               env:
+#                   BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+#                   TARGET: ${{ vars.ITCH_USER }}/${{ inputs.game }}:html5
+#                   VERSION: ${{ needs.build.outputs.version }}
+#               run: butler push game "$TARGET" --userversion "$VERSION" --if-changed

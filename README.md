@@ -32,6 +32,8 @@ Node and Yarn run in Docker, in [`aljazmc/node-debian`](https://hub.docker.com/r
 
 The CI is local only, run from the root with `gh act --trust-project-actrc` ([act](https://github.com/nektos/act)), never on GitHub. It reads `.actrc`; act ignores its container options, which mount the volume, without `--trust-project-actrc`. `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/node-debian`. It lints, checks the types, builds every game and copies each `dist/` into the `itch-monorepo-ci` Docker volume, under `build/<game>/`. Zip that folder and upload it to itch.io as an HTML5 game.
 
+`.github/workflows/` has the same for GitHub, commented out until the accounts on the websites are ready: `ci.yml` lints, checks the types and builds on every push and pull request, `updates.yml` checks every Monday for vulnerable and newer packages, and `publish.yml` publishes a game to itch.io with butler, by hand. The head of each file says what to set up first.
+
 ## License
 
 [MIT](LICENSE)
