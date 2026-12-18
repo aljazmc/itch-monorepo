@@ -15,6 +15,7 @@ jobs:
             - run: yarn install --no-immutable
             - run: yarn l:all
             - run: yarn ct:all
+            - run: shellcheck project.sh .github/packages.sh
 
     build:
         needs: lint
@@ -34,8 +35,8 @@ jobs:
             - name: Build the games
               run: |
                   yarn b:all
-                  for game in packages/*/; do
-                      game=$(basename "$game")
+                  # every game, by the list of .github/packages.sh
+                  for game in $(.github/packages.sh list); do
                       test -s "packages/$game/dist/index.html"
                       test -s "packages/$game/dist/index.js"
                       cp -rv "packages/$game/dist" "/ci/build/$game"

@@ -25,7 +25,7 @@ jobs:
               run: pipx install ruff==0.17.7
             - run: ruff check
             - run: ruff format --check
-            - run: shellcheck project.sh
+            - run: shellcheck project.sh .github/packages.sh
 #
 #     check:
 #         runs-on: ubuntu-latest
@@ -48,7 +48,7 @@ jobs:
 #             - name: Build the games, and test that each has its page and its script
 #               run: |
 #                   yarn b:all
-#                   for game in packages/*/; do
-#                       test -s "${game}dist/index.html"
-#                       test -s "${game}dist/index.js"
+#                   for game in $(.github/packages.sh list); do
+#                       test -s "packages/$game/dist/index.html"
+#                       test -s "packages/$game/dist/index.js"
 #                   done

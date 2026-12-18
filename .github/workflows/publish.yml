@@ -1,54 +1,96 @@
 # Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
-# # On GitHub, by hand (Actions → Publish → Run workflow): publishes one game to itch.io as an
-# # HTML5 game, with butler (https://itch.io/docs/butler/).
+# # Releases the packages of .github/packages.sh on each push to main: every package whose
+# # version has no tag <package>-v<version> yet is tested and packed, released on GitHub with
+# # that tag and the commits since its last release as notes, and pushed to
+# # itch.io as an HTML5 game, with butler (https://itch.io/docs/butler/). It runs on GitHub's
+# # ubuntu-latest, with Node.js and yarn installed there; the local CI, .github/act/ci.yml,
+# # runs in aljazmc/node-debian.
+# # Raising a package's version is what releases it; a package changed with the same version
+# # only gets a warning. A failed job can be rerun: it keeps the release of its first run.
 # #
 # # Once, before the first run:
-# #   1. Create the game on itch.io, with "Kind of project: HTML" and the name of its folder in
-# #      packages/ as its address, e.g. https://<user>.itch.io/starter.
-# #   2. Make an API key at https://itch.io/user/settings/api-keys, and save it in the repository
-# #      as the secret BUTLER_API_KEY (Settings → Secrets and variables → Actions).
+# #   1. Create each game on itch.io, with "Kind of project: HTML" and the name of its folder
+# #      in packages/ as its address, e.g. https://<user>.itch.io/starter.
+# #   2. Make an API key at https://itch.io/user/settings/api-keys, and save it in the
+# #      repository as the secret BUTLER_API_KEY (Settings → Secrets and variables → Actions).
 # #   3. Save your itch.io user name as the variable ITCH_USER, on the same page.
-# #   4. After the first run, tick "This file will be played in the browser" for the upload html5,
-# #      on the Edit game page of itch.io. Later versions keep it.
-name: Publish
+# #   4. After the first release, tick "This file will be played in the browser" for the
+# #      upload html5, on the Edit game page of itch.io. Later versions keep it.
+#
+name: Release
 
 on:
+    push:
+        branches: [main]
     workflow_dispatch:
-        inputs:
-            game:
-                description: The game, a folder in packages/
-                required: true
-                default: starter
 
 permissions:
     contents: read
 
-# one publication at a time
-concurrency: publish
+# one release run at a time, never cancelled halfway
+concurrency:
+    group: release
+    cancel-in-progress: false
 
 jobs:
-    # the shell scripts, as the local CI lints them, before anything is published
+    # the shell scripts, as the local CI lints them, before anything is released
     lint:
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        permissions:
-            contents: read
         steps:
             - uses: actions/checkout@v7
             # ShellCheck comes with the runner
-            - run: shellcheck project.sh
-#
-#     build:
+            - run: shellcheck project.sh .github/packages.sh
+
+#     # the packages to release: those whose version has no tag <package>-v<version> yet
+#     plan:
 #         needs: lint
 #         runs-on: ubuntu-latest
-#         timeout-minutes: 20
-#         env:
-#             GAME: ${{ inputs.game }}
+#         timeout-minutes: 5
 #         outputs:
-#             version: ${{ steps.version.outputs.version }}
+#             packages: ${{ steps.plan.outputs.packages }}
 #         steps:
 #             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, which tell what is released
+#                   fetch-depth: 0
+#             - id: plan
+#               run: |
+#                   packages=$(.github/packages.sh unreleased)
+#                   echo "To release: $packages"
+#                   echo "packages=$packages" >> "$GITHUB_OUTPUT"
+#                   for package in $(.github/packages.sh stale); do
+#                       echo "::warning::$package changed since $(.github/packages.sh tag "$package") with the same version: raise its version to release it"
+#                   done
+#
+#     # one job a package: tests and packs it, releases it on GitHub with its tag, and pushes it to itch.io
+#     release:
+#         needs: plan
+#         if: needs.plan.outputs.packages != '[]'
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 20
+#         permissions:
+#             contents: write  # to create the tag and the release
+#         strategy:
+#             fail-fast: false
+#             matrix:
+#                 package: ${{ fromJSON(needs.plan.outputs.packages) }}
+#         env:
+#             PACKAGE: ${{ matrix.package }}
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, for the notes since the last release
+#                   fetch-depth: 0
+#
+#             - name: Read the version and the tag
+#               run: |
+#                   {
+#                       echo "VERSION=$(.github/packages.sh version "$PACKAGE")"
+#                       echo "TAG=$(.github/packages.sh tag "$PACKAGE")"
+#                   } >> "$GITHUB_ENV"
+#
 #             - uses: actions/setup-node@v7
 #               with:
 #                   node-version: "26.15.0"
@@ -60,40 +102,38 @@ jobs:
 #             - run: yarn install --no-immutable
 #             - run: yarn l:all
 #             - run: yarn ct:all
-#             - name: Build the game
-#               run: |
-#                   test -f "packages/$GAME/package.json"
-#                   yarn workspace "@aljazmc/$GAME" run build
-#                   test -s "packages/$GAME/dist/index.html"
-#             - id: version
-#               run: echo "version=$(node -p "require('./packages/$GAME/package.json').version")" >> "$GITHUB_OUTPUT"
-#             - uses: actions/upload-artifact@v7
-#               with:
-#                   name: game
-#                   path: packages/${{ inputs.game }}/dist
-#                   retention-days: 1
 #
-#     # on the runner itself, which has unzip for butler
-#     itch:
-#         needs: build
-#         runs-on: ubuntu-latest
-#         timeout-minutes: 10
-#         steps:
-#             - uses: actions/download-artifact@v8
-#               with:
-#                   name: game
-#                   path: game
+#             - name: Build the game, and pack it
+#               run: |
+#                   yarn workspace "@aljazmc/$PACKAGE" run build
+#                   test -s "packages/$PACKAGE/dist/index.html"
+#                   test -s "packages/$PACKAGE/dist/index.js"
+#                   mkdir -p build
+#                   (cd "packages/$PACKAGE/dist" && zip -qr "$GITHUB_WORKSPACE/build/$PACKAGE-$VERSION.zip" .)
+#
+#             # a rerun of a failed job keeps the release of its first run
+#             - name: Release on GitHub, with its tag
+#               env:
+#                   GH_TOKEN: ${{ github.token }}
+#               run: |
+#                   if ! gh release view "$TAG" > /dev/null 2>&1; then
+#                       .github/packages.sh notes "$PACKAGE" > "$RUNNER_TEMP/notes.md"
+#                       gh release create "$TAG" "build/$PACKAGE-$VERSION.zip" \
+#                           --target "$GITHUB_SHA" --title "$PACKAGE $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+#                   fi
+#
 #             - name: Install butler
 #               run: |
-#                   curl --fail --location --silent --show-error --output butler.zip \
+#                   curl --fail --location --silent --show-error --output "$RUNNER_TEMP/butler.zip" \
 #                       https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
-#                   unzip -q butler.zip -d "$RUNNER_TEMP/butler"
+#                   unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
 #                   chmod +x "$RUNNER_TEMP/butler/butler"
 #                   echo "$RUNNER_TEMP/butler" >> "$GITHUB_PATH"
-#             - run: butler version
+#
 #             - name: Push to the channel html5 of the game
 #               env:
 #                   BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-#                   TARGET: ${{ vars.ITCH_USER }}/${{ inputs.game }}:html5
-#                   VERSION: ${{ needs.build.outputs.version }}
-#               run: butler push game "$TARGET" --userversion "$VERSION" --if-changed
+#                   TARGET: ${{ vars.ITCH_USER }}/${{ matrix.package }}:html5
+#               run: |
+#                   butler version
+#                   butler push "packages/$PACKAGE/dist" "$TARGET" --userversion "$VERSION" --if-changed

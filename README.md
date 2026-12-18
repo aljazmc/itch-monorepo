@@ -39,17 +39,31 @@ The CI runs locally only, with [act](https://github.com/nektos/act):
 gh act --trust-project-actrc
 ```
 
-act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/node-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints, checks the types, builds every game, and copies each `dist/` folder to the `itch-monorepo-ci` Docker volume, under `build/<game>/`. To publish a build, zip that folder and upload it to itch.io as an HTML5 game.
+act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/node-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints, checks the types, builds every game, and copies each `dist/` folder to the `itch-monorepo-ci` Docker volume, under `build/<game>/`. The release workflow publishes the games to itch.io, as described under [Releases](#releases).
+
+## Releases
+
+Each game is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders of `packages/`, versioned by their `package.json`, for the local CI and the release workflow alike:
+
+```sh
+.github/packages.sh list                 # the packages
+.github/packages.sh tag starter          # the release tag of one, starter-v0.0.0
+.github/packages.sh unreleased           # the packages whose version has no release yet
+```
+
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is linted, type-checked and built, released on GitHub with that tag, its `dist/` as a `.zip`, and the commits since its previous release as notes, and pushed to itch.io as an HTML5 game with [butler](https://itch.io/docs/butler/). Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+
+The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run.
 
 ## GitHub workflows
 
 `.github/workflows/` contains the equivalent workflows for GitHub, running on `ubuntu-latest`. They stay commented out until the accounts on the target sites are ready, except for these jobs:
 
 - `scripts` in `ci.yml`, which runs Ruff and ShellCheck on every push and pull request;
-- `lint` in `publish.yml`, which runs ShellCheck when the workflow is started manually;
+- `lint` in `publish.yml`, which runs ShellCheck on every push to `main`;
 - `lint` in `updates.yml`, which runs ShellCheck every Monday.
 
-Once enabled, `ci.yml` lints, checks the types and builds on every push and pull request; `updates.yml` checks every Monday for vulnerable and outdated dependencies; and `publish.yml` publishes a game to itch.io with butler when started manually. The header of each file lists what has to be set up first.
+Once enabled, `ci.yml` lints, checks the types and builds on every push and pull request; `updates.yml` checks every Monday for vulnerable and outdated dependencies; and `publish.yml` releases the games, as described under [Releases](#releases). The header of each file lists what has to be set up first.
 
 ## License
 
