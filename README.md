@@ -19,7 +19,7 @@ Node and Yarn run in Docker, in [`aljazmc/node-debian`](https://hub.docker.com/r
 ```sh
 ./project.sh install          # install the dependencies
 ./project.sh serve starter    # start a dev server on http://localhost:8000, until Ctrl-C
-./project.sh check            # lint and check the formatting and the types
+./project.sh check [name]     # lint, check the formatting and the types, and build every game, or one
 ./project.sh fix              # apply the linter's and the formatter's fixes
 ./project.sh build            # build every game into packages/<game>/dist/
 ./project.sh yarn <args>      # run any Yarn command, e.g. ./project.sh yarn b:starter
@@ -55,7 +55,7 @@ Each game is a package of its own: it is tested, versioned and released independ
 .github/packages.sh unreleased           # the packages whose version has no release yet
 ```
 
-`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is linted, type-checked and built, released on GitHub with that tag, its `dist/` as a `.zip`, and the commits since its previous release as notes, and pushed to itch.io as an HTML5 game with [butler](https://itch.io/docs/butler/). Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is linted, type-checked and built, released on GitHub with that tag, its `dist/` as a `.zip`, and the commits since its previous release as notes, and pushed to itch.io as an HTML5 game with [butler](https://itch.io/docs/butler/). Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run. To run the same checks locally, before raising a version or at any other time, use `./project.sh check`, or `./project.sh check <package>` for one package.
 
 The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run.
 

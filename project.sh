@@ -3,7 +3,8 @@
 ## Node and Yarn of itch-monorepo, in Docker (aljazmc/node-debian, as in the CI):
 ##
 ##   ./project.sh install         install the packages
-##   ./project.sh check           lint, check the formatting and the types, as the CI does
+##   ./project.sh check [name]    lint, check the formatting and the types, and build every
+##                                game, or one, as the CI and the release workflow do
 ##   ./project.sh fix             write the fixes of the linter and the formatter
 ##   ./project.sh build           build every game into packages/<name>/dist/, as the CI does
 ##   ./project.sh serve <name>    the dev server of a game on http://localhost:8000, until Ctrl-C
@@ -27,6 +28,29 @@ run() {
 
 yarn() {
     run node yarn "$@"
+}
+
+## check [package]: lints the repository and checks its formatting and types, the
+## tooling every game shares, then builds every game of .github/packages.sh, or
+## the one given, and tests that it has its page and its script, as the release
+## workflow does
+check() {
+    local packages=() package
+    if [ -n "${1:-}" ]; then
+        .github/packages.sh path "$1" > /dev/null
+        packages=("$1")
+    else
+        mapfile -t packages < <(.github/packages.sh list)
+    fi
+    yarn l:all
+    yarn ct:all
+    for package in "${packages[@]}"; do
+        ## the root script b:<name>: a workspace finds esbuild of the root only so
+        yarn "b:$package"
+        test -s "packages/$package/dist/index.html"
+        test -s "packages/$package/dist/index.js"
+        echo "$package: ok"
+    done
 }
 
 clean() {
@@ -107,7 +131,7 @@ clean() {
 
 case "${1:-}" in
     install) yarn install ;;
-    check) yarn l:all && yarn ct:all ;;
+    check) shift; check "$@" ;;
     fix) yarn lw:all ;;
     build) yarn b:all ;;
     serve)
