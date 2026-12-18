@@ -41,6 +41,10 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/node-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints, checks the types, builds every game, and copies each `dist/` folder to the `itch-monorepo-ci` Docker volume, under `build/<game>/`. The release workflow publishes the games to itch.io, as described under [Releases](#releases).
 
+## Naming conventions
+
+A game's folder, `packages/<game>`, is named in kebab case and is the workspace `@aljazmc/<game>`; its address on itch.io is `<user>.itch.io/<game>`, and the `version` in its `package.json` is a semantic version. A release is tagged `<game>-v<version>`, and its file is `<game>-<version>.zip`, the `dist/` folder: for example, `starter-v0.0.0` and `starter-0.0.0.zip`.
+
 ## Releases
 
 Each game is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders of `packages/`, versioned by their `package.json`, for the local CI and the release workflow alike:
