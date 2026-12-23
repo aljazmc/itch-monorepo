@@ -12,6 +12,10 @@ A monorepo of browser games for [itch.io](https://itch.io/). Each game is a Yarn
 | --------------------------- | -------------------------------------------------------------------- |
 | [starter](packages/starter) | Two spinning boxes in React Three Fiber; the template for new games. |
 
+## Tests
+
+The tests run with Node's test runner, `node --test`, which runs TypeScript as it is. `tests/` holds the universal tests, which every game passes; it is not a package. `packages/<game>/tests/` holds the game's own tests, which are not part of its build. Each game has a root script `t:<game>` that runs both, and `t:all` runs every test.
+
 ## Usage
 
 Node and Yarn run in Docker, in [`aljazmc/node-debian`](https://hub.docker.com/r/aljazmc/node-debian), the same image the CI uses, so nothing needs to be installed on the host:
@@ -19,7 +23,8 @@ Node and Yarn run in Docker, in [`aljazmc/node-debian`](https://hub.docker.com/r
 ```sh
 ./project.sh install          # install the dependencies
 ./project.sh serve starter    # start a dev server on http://localhost:8000, until Ctrl-C
-./project.sh check [name]     # lint, check the formatting and the types, and build every game, or one
+./project.sh test starter     # run the universal tests and the game's own tests
+./project.sh check [name]     # lint, check the formatting and the types, and test and build every game, or one
 ./project.sh fix              # apply the linter's and the formatter's fixes
 ./project.sh build            # build every game into packages/<game>/dist/
 ./project.sh yarn <args>      # run any Yarn command, e.g. ./project.sh yarn b:starter

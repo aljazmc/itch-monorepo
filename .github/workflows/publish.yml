@@ -102,6 +102,7 @@ jobs:
 #             - run: yarn install --no-immutable
 #             - run: yarn l:all
 #             - run: yarn ct:all
+#             - run: yarn "t:$PACKAGE"
 #
 #             - name: Build the game, and pack it
 #               run: |

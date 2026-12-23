@@ -15,6 +15,7 @@ jobs:
             - run: yarn install --no-immutable
             - run: yarn l:all
             - run: yarn ct:all
+            - run: yarn t:all
             - run: shellcheck project.sh .github/packages.sh
 
     build:

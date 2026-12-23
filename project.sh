@@ -3,7 +3,8 @@
 ## Node and Yarn of itch-monorepo, in Docker (aljazmc/node-debian, as in the CI):
 ##
 ##   ./project.sh install         install the packages
-##   ./project.sh check [name]    lint, check the formatting and the types, and build every
+##   ./project.sh test <name>     run the universal tests of tests/ and the game's own tests
+##   ./project.sh check [name]    lint, check the formatting and the types, and test and build every
 ##                                game, or one, as the CI and the release workflow do
 ##   ./project.sh fix             write the fixes of the linter and the formatter
 ##   ./project.sh build           build every game into packages/<name>/dist/, as the CI does
@@ -31,7 +32,7 @@ yarn() {
 }
 
 ## check [package]: lints the repository and checks its formatting and types, the
-## tooling every game shares, then builds every game of .github/packages.sh, or
+## tooling every game shares, then tests and builds every game of .github/packages.sh, or
 ## the one given, and tests that it has its page and its script, as the release
 ## workflow does
 check() {
@@ -45,6 +46,8 @@ check() {
     yarn l:all
     yarn ct:all
     for package in "${packages[@]}"; do
+        ## the universal tests of tests/ and the game's own tests
+        yarn "t:$package"
         ## the root script b:<name>: a workspace finds esbuild of the root only so
         yarn "b:$package"
         test -s "packages/$package/dist/index.html"
@@ -131,6 +134,10 @@ clean() {
 
 case "${1:-}" in
     install) yarn install ;;
+    test)
+        [ -n "${2:-}" ] || { echo "usage: ./project.sh test <name>" >&2; exit 1; }
+        yarn "t:$2"
+        ;;
     check) shift; check "$@" ;;
     fix) yarn lw:all ;;
     build) yarn b:all ;;

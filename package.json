@@ -36,6 +36,8 @@
         "ct:starter": "tsc -b packages/starter",
         "l:all": "lintero && formatero",
         "lw:all": "lintero --write && formatero --write",
-        "s:starter": "yarn workspace @aljazmc/starter run serve"
+        "s:starter": "yarn workspace @aljazmc/starter run serve",
+        "t:all": "node --test \"tests/**/*.test.ts\" \"packages/*/tests/**/*.test.ts\"",
+        "t:starter": "node --test \"tests/**/*.test.ts\" \"packages/starter/tests/**/*.test.ts\""
     }
 }

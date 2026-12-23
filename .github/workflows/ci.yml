@@ -45,6 +45,8 @@ jobs:
 #               run: yarn l:all
 #             - name: Check the types
 #               run: yarn ct:all
+#             - name: Run the universal tests and the tests of each game
+#               run: yarn t:all
 #             - name: Build the games, and test that each has its page and its script
 #               run: |
 #                   yarn b:all
